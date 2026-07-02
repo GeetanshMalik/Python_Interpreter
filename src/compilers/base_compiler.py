@@ -32,13 +32,19 @@ class BaseCompiler(ABC):
     def run_command(self, command, cwd=None, input_data="", timeout=30):
         """Run a shell command and return result"""
         try:
+            # Clean sensitive env vars to prevent user-submitted code from accessing them
+            env = os.environ.copy()
+            for key in ['AI_API_KEY', 'GROQ_API_KEY', 'YOUTUBE_API_KEY', 'SECRET_KEY', 'DATABASE_URL']:
+                env.pop(key, None)
+
             result = subprocess.run(
                 command,
                 cwd=cwd,
                 input=input_data,
                 capture_output=True,
                 text=True,
-                timeout=timeout
+                timeout=timeout,
+                env=env
             )
             
             return {

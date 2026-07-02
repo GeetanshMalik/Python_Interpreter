@@ -70,12 +70,18 @@ class ProcessManager:
             return None, f"Language '{language}' not supported for interactive mode", ''
         
         try:
+            # Clean sensitive environment variables before running user code
+            env = os.environ.copy()
+            for key in ['AI_API_KEY', 'GROQ_API_KEY', 'YOUTUBE_API_KEY', 'SECRET_KEY', 'DATABASE_URL']:
+                env.pop(key, None)
+
             # For compiled languages, compile first
             compile_cmd = self._get_compile_command(language, file_path, temp_dir)
             if compile_cmd:
                 compile_result = subprocess.run(
                     compile_cmd, cwd=temp_dir,
-                    capture_output=True, text=True, timeout=30
+                    capture_output=True, text=True, timeout=30,
+                    env=env
                 )
                 if compile_result.returncode != 0:
                     shutil.rmtree(temp_dir, ignore_errors=True)
@@ -89,7 +95,8 @@ class ProcessManager:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
-                bufsize=0  # Unbuffered
+                bufsize=0,  # Unbuffered
+                env=env
             )
             
             output_queue = queue.Queue()
